@@ -1,6 +1,6 @@
 ---
 name: verify-shard-split
-description: "Model-check a shaledb shard split end to end (TLA+, TLC): the directory's pending split, the seal with its holds, both forks in either order, the publish, a crash after any step and its resumption by a waiting request (D101), a half releasing its hold before the publish and the resumed split finding it done (D138), a router writing through a stale map, a Flushed read through a stale map (D89), a seal naming other successors (D95), and a change-feed consumer following the split (D80). Use after any change to shard-split.ts, DbWriter.seal's holds, DatabaseLifecycle.exists, the router's routing wait or map refresh, DbWriter.seal's successor rule, or the change feed's fork point."
+description: "Model-check a shaledb shard split end to end (TLA+, everystate): the directory's pending split, the seal with its holds, both forks in either order, the publish, a crash after any step and its resumption by a waiting request (D101), a half releasing its hold before the publish and the resumed split finding it done (D138), a router writing through a stale map, a Flushed read through a stale map (D89), a seal naming other successors (D95), and a change-feed consumer following the split (D80). Use after any change to shard-split.ts, DbWriter.seal's holds, DatabaseLifecycle.exists, the router's routing wait or map refresh, DbWriter.seal's successor rule, or the change feed's fork point."
 ---
 
 # Verify: a shard split end to end
@@ -41,7 +41,7 @@ Not part of `verify.ts`. Run it after a change to the directory or the split's s
 to 20 minutes:
 
 ```sh
-nice -n 15 java -XX:+UseParallelGC -cp .tlc/downloads/tla2tools.jar tlc2.TLC -workers 2 \
+nice -n 15 npx everystate -workers 2 \
   -config ShardSplitDeep.cfg ShardSplit.tla   # from tools/formal-verification/specs
 ```
 

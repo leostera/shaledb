@@ -21,6 +21,7 @@ catalog:
   "@types/node": ^24.19.2
   alchemy: 2.0.0-beta.87
   effect: 4.1.4
+  everystate: 0.4.1
   typescript: ^7.0.2
   vite: npm:@voidzero-dev/vite-plus-core@1.2.0
   vite-plus: 1.2.0
@@ -38,6 +39,8 @@ allowBuilds:
   sharp: true
   workerd: true
 permissions:
+  everystate:
+    skills: true
   traits:
     skills: true
   traits@file:vendor/traits-0.5.16-pr112.tgz:

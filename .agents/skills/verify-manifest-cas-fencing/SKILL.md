@@ -1,6 +1,6 @@
 ---
 name: verify-manifest-cas-fencing
-description: "Model-check shaledb's manifest CAS and writer/compactor epoch fencing with TLA+ (TLC), including optimistic commits from a committer's own view, the background LATEST hint, and GC deleting manifests. Use after any change to ManifestStore.update/updateFrom/create, ManifestReader.loadLatest, the LATEST hint, ObjectStore.putIfAbsent, GC's manifest boundary, or the manifest edits fenceWriter, fenceCompactor, commitL0Flush, commitCompaction, and before trusting a fencing or CAS change."
+description: "Model-check shaledb's manifest CAS and writer/compactor epoch fencing with TLA+ (everystate), including optimistic commits from a committer's own view, the background LATEST hint, and GC deleting manifests. Use after any change to ManifestStore.update/updateFrom/create, ManifestReader.loadLatest, the LATEST hint, ObjectStore.putIfAbsent, GC's manifest boundary, or the manifest edits fenceWriter, fenceCompactor, commitL0Flush, commitCompaction, and before trusting a fencing or CAS change."
 ---
 
 # Verify manifest CAS and fencing
@@ -44,9 +44,9 @@ vp run verify                                     # every formal check
 node tools/formal-verification/src/verify.ts manifest-cas-fencing   # just this one
 ```
 
-The first run downloads a pinned JDK 21 and `tla2tools.jar` 1.7.4 into `.tlc/` (checksummed).
-Each TLC run has a hard time limit; a run that times out fails the verification. The whole check
-takes about 10 seconds.
+The checker is everystate, from the workspace's `everystate` package (D139); no Java is needed.
+Each run has a hard time limit; a run that times out fails the verification. The whole check
+takes about 25 seconds.
 
 Expected output: eleven `✓` lines. The code as written passes all four configs, and each broken
 variant fails with its invariant. Any `✗` is a finding: read the next section.
@@ -58,11 +58,11 @@ covers it. A branch with no action is a gap in this model: add the action, or re
 
 ## Read a result
 
-Read every result with the pstack `/statechart` skill (`.agents/skills/statechart/SKILL.md`; open
-it by path, it is not invoked automatically). Point it at a scratch copy of
-`tools/formal-verification/specs/ManifestCasFencing.tla` and the config of the failing run, with
-`JAVA` and `TLA2TOOLS` set to the binaries under `.tlc/` so it does not install its own. It
-reports each broken rule as its shortest path. The state space is far above its 500-state chart
+everystate prints a failing run's shortest path itself: rerun it in the temp directory
+`verify.ts` keeps, with `npx everystate -config run.cfg ManifestCasFencing.tla`. For a chart, use
+the pstack `/statechart` skill (`.agents/skills/statechart/SKILL.md`; open it by path, it is not
+invoked automatically, and it installs TLC and Java with mise on its first run) on a scratch copy
+of the spec and the failing run's config. It reports each broken rule as its shortest path. The state space is far above its 500-state chart
 budget, so it draws only bug paths. Use a small config when you want a chart.
 
 Telling a real bug from a modeling error: replay the path against the code, one action per step.
@@ -131,7 +131,7 @@ a flush commits from its own view with one create and no `ManifestReader.loadLat
   modeled as able to move back, a weaker guarantee than the code's conditional write, so safety
   does not depend on that.
 - `ManifestCasFencingRemove.cfg`: 1 writer, 1 compactor, 1 job, 2 flushes, 8 ids, a removal, no
-  GC (3,033 states, about 2 s). With GC as well, TLC passed 6.97M states unfinished at the 150 s
+  GC (3,033 states, about 2 s). With GC as well, TLC (before D139) passed 6.97M states unfinished at the 150 s
   limit, so removal is checked without GC deleting manifests; the removal sets the boundary
   itself. The removal is markRemoved (an edit committed like the others), then one step that
   deletes every manifest but the head and sets the boundary just below it. Its other steps

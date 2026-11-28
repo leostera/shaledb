@@ -36,8 +36,8 @@ another fiber inside the object (D109): an R2 call, a lock, or two SQLite statem
 ## Run it
 
 ```sh
-node tools/formal-verification/src/verify.ts writer-object   # about 4 minutes with 2 workers
-TLC_WORKERS=2 nice -n 15 node tools/formal-verification/src/verify.ts writer-object
+node tools/formal-verification/src/verify.ts writer-object   # about 50 seconds with 12 workers
+EVERYSTATE_WORKERS=2 nice -n 15 node tools/formal-verification/src/verify.ts writer-object
 ```
 
 Expected: sixteen `✓` lines.
@@ -65,8 +65,9 @@ Expected: sixteen `✓` lines.
 rule) passes `WriterObjectSeal.cfg`; it is not registered. It shows that the `markFenced` rule
 alone keeps the writer correct (D115).
 
-TLC reports a liveness failure without the property's name, so each config with a broken
-liveness run lists one property; `verify.ts` reports that one.
+A liveness failure of a quantified leads-to comes back without the property's name (from
+everystate as from TLC), so each config with a broken liveness run lists one property;
+`verify.ts` reports that one.
 
 After the model checks, run `node tools/formal-verification/src/error-branches.ts` (D137). Every
 error branch in the functions this model covers needs a row in `docs/coverage-matrix.md`'s
@@ -79,9 +80,14 @@ The algorithm is PlusCal inside the comment `(* --algorithm WriterObject`. After
 translate in place, then run:
 
 ```sh
-.tlc/jdk/*/Contents/Home/bin/java -cp .tlc/downloads/tla2tools.jar pcal.trans -nocfg \
+npx --prefix tools/formal-verification everystate pcal -nocfg \
   tools/formal-verification/specs/WriterObject.tla
 ```
+
+everystate's translator gives `pcal.trans` 1.12's output. The checked-in translation came from
+1.11 (tla2tools 1.7.4), so the first translation after D139 also moves `pc` to the front of
+`VARIABLES` and `vars`; nothing else changes. `everystate pcal --check` says whether the algorithm
+or its translation changed since the last translation.
 
 Eviction (`Evict`), interruption (`Interrupt`), `FullSpec`, `LiveSpec`, and the properties are
 hand-written TLA+ after `\* END TRANSLATION`; the translator keeps them. Delete the
@@ -153,8 +159,8 @@ Not registered in `formal-checks.ts` (too long for the gate). Run one at a time,
 ```sh
 cd "$(mktemp -d)" && cp <repo>/tools/formal-verification/specs/WriterObject.tla . && \
   cp <repo>/tools/formal-verification/specs/WriterObjectSearch.cfg run.cfg && \
-  nice -n 15 <repo>/.tlc/jdk/*/Contents/Home/bin/java -XX:+UseParallelGC -cp \
-  <repo>/.tlc/downloads/tla2tools.jar tlc2.TLC -workers 1 -config run.cfg WriterObject.tla
+  nice -n 15 npx --prefix <repo>/tools/formal-verification everystate -workers 1 \
+  -config run.cfg WriterObject.tla
 # random traces where the state space is too large: WriterObjectSimulate.cfg (6 requests,
 # 4 sequence numbers, every fault twice), with `-simulate -depth 200` added
 ```

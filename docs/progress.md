@@ -854,8 +854,8 @@ retained.
 - alchemy 2.0.0-beta.87 still flushes event telemetry inside `waitUntil` after the event settles;
   worked around in application code (D5), no patch.
 - Effect 4.1.4 names HTTP spans by method (`GET`); the trace CLI shows span kind (D7).
-- No Java or mise on this machine; `vp run verify` downloads a pinned JDK and `tla2tools.jar` into
-  `.tlc/` (gitignored) and passes `JAVA`/`TLA2TOOLS` to `/statechart` runs.
+- `vp run verify` runs everystate from the `everystate` package (D139); no Java is needed. The
+  pstack `/statechart` skill still runs TLC, and installs it and Java with mise on its first run.
 - The traits MCP checker (`.pi/mcp.json`) works in pi sessions; it reviewed the code of this round
   (`158b6ad`). It is a probabilistic classifier per chunk, so read its findings against the trait
   files rather than chasing every one.
@@ -968,3 +968,18 @@ per Stack (Dillon's choice, D49); the §12 write, flush, and split measurements 
   (`DatabaseLifecycle.exists`). `ShardSplit.tla` now models the release (`Release`,
   `NoOrphanHold`; `resealTakesHolds` and `noSkipReleased` fail).
 - `vp run ready` exit 0 (14 tasks); `vp run verify` exit 0 (110 runs).
+
+## 2026-11-28: the fork (`leostera/shaledb`): the formal checks on everystate (D139)
+
+- **Fork.** `github.com/leostera/shaledb`, forked from `dmmulroy/shaledb` at `15dbcdc`, to try
+  ideas from do-kit (`github.com/leostera/do-kit`) on shaledb. Nothing is deployed from it.
+- **everystate replaces TLC (D139).** `verify.ts` runs the `everystate` package's native binary
+  (pinned 0.4.1 in the catalog) with `-json`; `everystate-result.ts` maps its result to an outcome.
+  No JDK is downloaded any more. Parity at `15dbcdc`: 110/110 runs give the expected outcome on both
+  checkers, every passing run with TLC's distinct state count; the suite took 436 s on everystate
+  and 1,581 s on TLC (M4 Pro, 12 cores; TLC's run partly overlapped other work). The verify skills
+  say how to run deeper searches, translate PlusCal, and read traces with everystate.
+- `node tools/formal-verification/src/verify.ts` exit 0 (110 runs, everystate). `vp run ready`:
+  `vp check` and every workspace's tests pass except `lsm-cloudflare`'s workerd suite, which could
+  not bind its fixed port 8796 (another local dev server held it); it is rerun before this lands
+  on `main`.

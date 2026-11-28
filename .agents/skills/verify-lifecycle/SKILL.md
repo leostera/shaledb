@@ -1,6 +1,6 @@
 ---
 name: verify-lifecycle
-description: "Model-check shaledb's database lifecycle across three databases (TLA+, TLC): a source, a fork, and a fork of the fork; each fork's hold, rewrite and release (D77); GC on every database; deleteCheckpoint of a hold (D91); removal interrupted at any step and resumed, keeping its Removed head (D91); a stale committer after a removal; recreation of a removed id with readers that cached the old incarnation (D90); a fork being created while an operator deletes its hold (D116); a second removal that stalls past a recreation; forkRange called again after the fork moved on and its GC collected the fork's first manifest (D136). Use after any change to forkManifest/forkRange, releasableExternalRefs, deleteCheckpoint, DatabaseLifecycle.remove or create, acquireForkHold, forkRange's DatabaseAlreadyExists handling, removeCheckpointFor, or GC's protection of pinned manifests."
+description: "Model-check shaledb's database lifecycle across three databases (TLA+, everystate): a source, a fork, and a fork of the fork; each fork's hold, rewrite and release (D77); GC on every database; deleteCheckpoint of a hold (D91); removal interrupted at any step and resumed, keeping its Removed head (D91); a stale committer after a removal; recreation of a removed id with readers that cached the old incarnation (D90); a fork being created while an operator deletes its hold (D116); a second removal that stalls past a recreation; forkRange called again after the fork moved on and its GC collected the fork's first manifest (D136). Use after any change to forkManifest/forkRange, releasableExternalRefs, deleteCheckpoint, DatabaseLifecycle.remove or create, acquireForkHold, forkRange's DatabaseAlreadyExists handling, removeCheckpointFor, or GC's protection of pinned manifests."
 ---
 
 # Verify: the lifecycle across databases
@@ -53,7 +53,7 @@ Not part of `verify.ts`. Run each alone, for up to 20 minutes:
 
 ```sh
 # from tools/formal-verification/specs
-nice -n 15 java -XX:+UseParallelGC -cp ../../../.tlc/downloads/tla2tools.jar tlc2.TLC -workers 2 \
+nice -n 15 npx everystate -workers 2 \
   -config LifecycleDeep.cfg Lifecycle.tla          # the fork race and the second remover together
 # and LifecycleDeepLiveness.cfg, LifecycleDeepPrefix.cfg: the liveness properties with the fork race
 ```

@@ -2,7 +2,8 @@ import { defineConfig } from "vite-plus";
 
 /**
  * Vite+ configuration for the formal checks. `verify` (uncached; root alias `vp run verify`) runs
- * every TLA+ check and every deliberately broken variant with TLC, each under a hard time limit.
+ * every TLA+ check and every deliberately broken variant with everystate (D139), each under a hard
+ * time limit.
  */
 const formalVerificationViteConfig = defineConfig({
   test: {

@@ -9,6 +9,7 @@
   "dependencies": {},
   "devDependencies": {
     "@types/node": "catalog:",
+    "everystate": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
   }

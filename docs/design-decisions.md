@@ -5792,3 +5792,44 @@ after the publish) and tracks each run's forks (`fdone`), so a run publishes onl
 forked or found done both halves. New invariant `NoOrphanHold`. `ForkKeepsHold` now excludes a
 released half. Broken variants: `resealTakesHolds` fails `NoOrphanHold`, and `noSkipReleased` fails
 `WaitingWritesLand` (`ShardSplitLiveness.cfg`).
+
+## D139. The formal checks run on everystate, not TLC
+
+**Why.** `vp run verify` downloaded a pinned JDK (Temurin 21: 191 MB, 335 MB unpacked) and `tla2tools.jar`
+1.7.4 into `.tlc/` and ran TLC on a JVM. That is a large first run, a platform list of its own
+(the pinned JDK was macOS arm64 only; elsewhere `JAVA` had to be set), and slow JVM start-up on
+the 100 or so short runs of broken variants. [everystate](https://github.com/mattzcarey/everystate)
+is a TLA+ model checker in Rust that reads the same `.tla` and `.cfg` files, follows TLC's
+semantics, state counts, exit codes, and output, and ships as one native binary in an npm package
+(macOS, Linux, and Windows builds: 19 MB in all, 3 MB for one platform).
+
+**Decision.** `verify.ts` runs everystate from the workspace's `everystate` package (pinned in the
+catalog, 0.4.1), with `-json` and `-workers auto` (`EVERYSTATE_WORKERS` overrides,
+`EVERYSTATE_BINARY` points at another build). It spawns the native binary itself, not the
+package's Node launcher, so a run's time limit kills the checker and not just its parent. A
+result's outcome is read from the JSON object (`everystate-result.ts`): `pass`, the violated
+invariant, action property, or temporal property, or why the run gave neither. A temporal property
+everystate does not name (a leads-to under a quantifier, which TLC does not name either) is the
+config's only one, as before (D110). A run that does not match keeps its spec, `run.cfg`, and
+`everystate.out` in a temp directory to rerun by hand. Nothing downloads a JDK any more; the verify
+skills say how to run a deeper search, translate PlusCal (`everystate pcal`), and read a trace with
+it. The pstack `/statechart` skill still runs TLC and SANY (it reads SANY's XML export), and
+installs them with mise on its first run.
+
+**Parity, measured on an Apple M4 Pro (12 cores), 2026-11-28.** All 110 runs of `FORMAL_CHECKS`
+at `15dbcdc` give the expected outcome with both checkers. Every passing run's distinct state count
+is TLC's (for example 27,408,658 for `GcSafety.cfg` and 36,915,507 for `Transactions.cfg`). A
+failing run may stop at a different count, since both stop at the first violation they meet.
+everystate took 436 s for the suite; TLC took 1,581 s (some of TLC's run overlapped other work on
+the machine for about 12 minutes). `Transactions.cfg` alone, without overlap: TLC 561 s,
+everystate 195 s. The everystate skill (`skills/formal-verification` in the package) is linked into
+`.agents/skills` by pnpm, like the traits skill.
+
+**Translation.** everystate's PlusCal translator gives `pcal.trans` 1.12's output; the checked-in
+`WriterObject.tla` came from 1.11 (tla2tools 1.7.4), which orders `pc` later in `VARIABLES`. The
+first translation after this decision reorders those two lists and nothing else; `everystate pcal
+--check` passes on the checked-in file.
+
+**Tests.** `everystate-result.test.ts` runs the real checker on a small spec: a pass, a violated
+invariant, action property, and temporal property (named, and unnamed under a quantifier), a
+deadlock, an unknown property, and output that is not a result.

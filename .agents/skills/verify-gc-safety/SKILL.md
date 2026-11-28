@@ -46,7 +46,7 @@ Not part of `verify.ts`. Run it after a change to `GarbageCollector.collect`, al
 minutes:
 
 ```sh
-nice -n 15 java -XX:+UseParallelGC -cp .tlc/downloads/tla2tools.jar tlc2.TLC -workers 2 \
+nice -n 15 npx everystate -workers 2 \
   -config GcSafetyTwoCollectorsDeep.cfg GcSafety.tla   # from tools/formal-verification/specs
 ```
 
@@ -55,10 +55,11 @@ manifests. It does not finish in 20 minutes niced with two workers.
 
 ## Read a result
 
-Read results with the pstack `/statechart` skill (`.agents/skills/statechart/SKILL.md`, opened by
-path), on a scratch copy of `tools/formal-verification/specs/GcSafety.tla` and its config, with
-`JAVA` and `TLA2TOOLS` pointing at `.tlc/`. Replay a reported path against the code, one action per
-step:
+everystate prints a failing run's shortest path itself: rerun it in the temp directory `verify.ts`
+keeps, with `npx everystate -config run.cfg GcSafety.tla`. For a chart, use the pstack `/statechart`
+skill (`.agents/skills/statechart/SKILL.md`, opened by path; it installs TLC and Java with mise on
+its first run) on a scratch copy of the spec and the run's config. Replay a reported path against
+the code, one action per step:
 
 | Action | Code |
 | --- | --- |

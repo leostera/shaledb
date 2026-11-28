@@ -194,6 +194,9 @@ catalogs:
     effect:
       specifier: 4.1.4
       version: 4.1.4
+    everystate:
+      specifier: 0.4.1
+      version: 0.4.1
     traits:
       specifier: file:vendor/traits-0.5.16-pr112.tgz
       version: file:vendor/traits-0.5.16-pr112.tgz
@@ -381,6 +384,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
+      everystate:
+        specifier: 'catalog:'
+        version: 0.4.1
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -2235,6 +2241,11 @@ packages:
   estree-walker@3.0.3:
     resolution: {integrity: sha512-7RUKfXgSMMkzt6ZuXmqapOurLGPPfgj6l9uRZ7lRGolvk0y2yocc35LdcxKC5PQZdn2DMqioAQ2NoWcrTKmm6g==}
 
+  everystate@0.4.1:
+    resolution: {integrity: sha512-edqnujHaz9iTzuFskCa3IiU2evgh/dMnwkQofnW9rZ3tr7VYN7LGzHOxszPKD0MSr+VK1ssKDe4csHRNy8q64w==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   expect-type@1.4.0:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
@@ -3857,6 +3868,8 @@ snapshots:
   estree-walker@3.0.3:
     dependencies:
       '@types/estree': 1.0.10
+
+  everystate@0.4.1: {}
 
   expect-type@1.4.0: {}
 

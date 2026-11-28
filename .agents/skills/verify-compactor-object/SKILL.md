@@ -1,6 +1,6 @@
 ---
 name: verify-compactor-object
-description: "Model-check shaledb's compactor Durable Object at await granularity (TLA+, TLC): one fence-in per start, a stored epoch that never moves back, every job reported truly, every recorded job eventually leaving the record, and L0 at its limit eventually compacted, a dropped SST's rows never coming back, and every recorded job staying recorded, under two concurrent wakes, the alarm's poll, a collection beside it, an operator's dropSst, Workflow jobs whose commit may run twice, a one-slot lease, GC, and eviction. Each of the compactor's locks is a broken variant. Use after any change to compactor.ts (ensureState, poll, runAlarm, runCollection, dropSst, updateState, its locks, progress handling), compaction-launcher start or progress, the commit's job record, or GC's running-job cap."
+description: "Model-check shaledb's compactor Durable Object at await granularity (TLA+, everystate): one fence-in per start, a stored epoch that never moves back, every job reported truly, every recorded job eventually leaving the record, and L0 at its limit eventually compacted, a dropped SST's rows never coming back, and every recorded job staying recorded, under two concurrent wakes, the alarm's poll, a collection beside it, an operator's dropSst, Workflow jobs whose commit may run twice, a one-slot lease, GC, and eviction. Each of the compactor's locks is a broken variant. Use after any change to compactor.ts (ensureState, poll, runAlarm, runCollection, dropSst, updateState, its locks, progress handling), compaction-launcher start or progress, the commit's job record, or GC's running-job cap."
 ---
 
 # Verify: the compactor object
@@ -36,7 +36,7 @@ Expect twelve `✓` lines: four configs pass, and each broken variant fails with
   (`Ops = {"collect"}`).
 - `CompactorObjectDrop.cfg` checks them with `dropSst` instead (`Ops = {"drop"}`).
 - `CompactorObjectL0.cfg` and `CompactorObjectJobs.cfg` each hold one temporal property, with
-  neither process, because TLC does not name a violated temporal property. `verify.ts` reads the
+  neither process, because a violated temporal property may come back unnamed (as from TLC). `verify.ts` reads the
   name from a config with exactly one.
 
 After the model checks, run `node tools/formal-verification/src/error-branches.ts` (D137). Every
@@ -50,7 +50,7 @@ Not part of `verify.ts`. Run it after a change to the poll, the locks, or `dropS
 to 20 minutes:
 
 ```sh
-nice -n 15 java -XX:+UseParallelGC -cp .tlc/downloads/tla2tools.jar tlc2.TLC -workers 2 \
+nice -n 15 npx everystate -workers 2 \
   -config CompactorObjectDeep.cfg CompactorObject.tla   # from tools/formal-verification/specs
 ```
 
@@ -140,7 +140,7 @@ compaction of it, and is refused (D116, planLock)", and the D78 tests for `start
   launched by a poll that was evicted before recording it still blocks a drop of its sources".
 
 - D110: written. Building it showed three things the code relies on that the model must say.
-  Without them, TLC finds lassos that are not defects:
+  Without them, the checker finds lassos that are not defects:
   - the runtime retries an alarm handler that an eviction cut off;
   - a lease expires on time whatever the polls do;
   - `gcMinAge` is far longer than the gap between a job's launch and its record.

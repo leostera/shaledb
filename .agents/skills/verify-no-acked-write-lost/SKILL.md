@@ -42,10 +42,11 @@ covers it. A branch with no action is a gap in this model: add the action, or re
 
 ## Read a result
 
-Read results with the pstack `/statechart` skill (`.agents/skills/statechart/SKILL.md`, opened by
-path), on a scratch copy of `tools/formal-verification/specs/NoAckedWriteLost.tla` and its config,
-with `JAVA` and `TLA2TOOLS` pointing at `.tlc/`. Replay a reported path against the code, one action
-per step:
+everystate prints a failing run's shortest path itself: rerun it in the temp directory `verify.ts`
+keeps, with `npx everystate -config run.cfg NoAckedWriteLost.tla`. For a chart, use the pstack
+`/statechart` skill (`.agents/skills/statechart/SKILL.md`, opened by path; it installs TLC and Java
+with mise on its first run) on a scratch copy of the spec and the run's config. Replay a reported
+path against the code, one action per step:
 
 | Action | Code |
 | --- | --- |
