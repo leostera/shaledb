@@ -50,7 +50,7 @@ packages/lsm-sharding/    optional range sharding over public APIs only
 infra/shaledb/         the Alchemy Stack (alchemy.run.ts); no exports
 tools/trace-cli/          local OTLP receiver + list/show/tail/grep/stats/diff/assert
 tools/scenario-cli/       end-to-end scenarios with trace assertions against a running Stack
-tools/formal-verification/  TLC runner (`vp run verify`), specs in specs/
+tools/formal-verification/  formal checks runner (`vp run verify`, everystate since D139), specs in specs/
 .agents/skills/verify-*   one project-local verify skill per formal check (bounds, covered code, sync commit)
 .agents/skills/{create,maintain}-formal-verification-skill, statechart   pstack skills (open by path)
 scripts/allowlist-shaledb-deploys.sh   adds this Stack to the pi deployment guard (Dillon runs it)
@@ -63,8 +63,8 @@ scripts/allowlist-shaledb-deploys.sh   adds this Stack to the pi deployment guar
 2. Clone SlateDB read-only as the reference implementation (gitignored):
    `git clone --depth 1 https://github.com/slatedb/slatedb.git repos/slatedb`.
 3. Run `vp run ready`. It must pass before you change anything.
-4. Formal verification: `vp run verify` downloads a pinned JDK 21 and `tla2tools.jar` into `.tlc/`
-   **on macOS arm64 only**. On any other platform, install Java 11+ and set `JAVA` to its binary.
+4. Formal verification: `vp run verify` model-checks the TLA+ specs with everystate, a native binary
+   from npm that `pnpm install` brings in (D139); nothing else to install.
 5. Local Stack: start `node tools/trace-cli/src/trace-cli.ts serve` (OTLP receiver on
    `127.0.0.1:4318`), then `vp run dev` (API `:1337`, BlockServer `:1338`, compactor `:1339`, GC
    `:1340`, shard router `:1341`), then `node tools/scenario-cli/src/scenario-cli.ts run all`. Stop

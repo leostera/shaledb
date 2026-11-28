@@ -36,8 +36,7 @@ State at commit `cb405ff` (2026-11-25):
 2. `git clone --depth 1 https://github.com/slatedb/slatedb.git repos/slatedb` (read-only reference,
    gitignored).
 3. `vp run ready` must pass before you change anything.
-4. `vp run verify` downloads a pinned JDK 21 and `tla2tools.jar` into `.tlc/` on macOS arm64; on any
-   other platform install Java 11+ and set `JAVA`.
+4. `vp run verify` model-checks the specs with everystate, installed by `pnpm install` (D139).
 5. Cloudflare: log Alchemy in to Dillon's account `99459fce09d9a9eec83befd957af4ec5` (Alchemy's
    Cloudflare provider reads its login or the environment; see
    `node_modules/@alchemy.run/cloudflare/src/Credentials.ts`). Check with
