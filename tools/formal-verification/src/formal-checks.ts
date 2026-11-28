@@ -340,6 +340,50 @@ export const FORMAL_CHECKS: ReadonlyArray<FormalCheck> = [
     ],
   },
   {
+    // Proposal (exp/leased-latest-reads): Latest gets of a hot key served under writer leases.
+    name: "leased-latest-reads",
+    spec: "LeasedLatestReads.tla",
+    runs: [
+      { config: "LeasedLatestReads.cfg", broken: "none", expect: "pass", timeLimitSeconds: 300 },
+      {
+        config: "LeasedLatestReadsSeal.cfg",
+        broken: "none",
+        expect: "pass",
+        timeLimitSeconds: 300,
+      },
+      {
+        config: "LeasedLatestReads.cfg",
+        broken: "grantWhileWaiting",
+        expect: "WriteWaitBounded",
+        timeLimitSeconds: 120,
+      },
+      {
+        config: "LeasedLatestReadsFresh.cfg",
+        broken: "snapshotWait",
+        expect: "FreshReads",
+        timeLimitSeconds: 120,
+      },
+      {
+        config: "LeasedLatestReads.cfg",
+        broken: "receiptClock",
+        expect: "FreshReads",
+        timeLimitSeconds: 120,
+      },
+      {
+        config: "LeasedLatestReads.cfg",
+        broken: "noHorizon",
+        expect: "FreshReads",
+        timeLimitSeconds: 120,
+      },
+      {
+        config: "LeasedLatestReadsSeal.cfg",
+        broken: "sealIgnoresLeases",
+        expect: "FreshReads",
+        timeLimitSeconds: 120,
+      },
+    ],
+  },
+  {
     // D112: a shard split end to end, with crashes, stale routers, and the change feed.
     name: "shard-split",
     spec: "ShardSplit.tla",
