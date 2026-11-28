@@ -256,6 +256,7 @@ describe("planCompactions", () => {
             compactorEpoch: current.compactorEpoch,
             jobId: `job-${++nextJobId}`,
             job,
+            inputs: inputs.map((sst) => sst.id),
             outputs: [output],
           }),
         );
@@ -289,6 +290,7 @@ describe("planCompactions", () => {
                 compactorEpoch: current.compactorEpoch,
                 jobId: `job-${++nextJobId}`,
                 job,
+                inputs: inputs.map((sst) => sst.id),
                 outputs: [output],
               }),
             );

@@ -427,6 +427,7 @@ export const makeCompactionExecutor = Effect.gen(function* () {
           compactorEpoch: prepared.compactorEpoch,
           jobId,
           job: prepared.job,
+          inputs: prepared.inputIds.flat(),
           outputs,
         }),
       )

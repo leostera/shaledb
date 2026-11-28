@@ -983,3 +983,16 @@ per Stack (Dillon's choice, D49); the §12 write, flush, and split measurements 
   `vp check` and every workspace's tests pass except `lsm-cloudflare`'s workerd suite, which could
   not bind its fixed port 8796 (another local dev server held it); it is rerun before this lands
   on `main`.
+
+## 2026-11-28: a late compaction commit is refused by the SSTs it merged (D140)
+
+- **The cross-review's lost-data finding, fixed.** `commitCompaction` compared a job's sources by
+  sorted-run id, which the scheduler hands out again, so a job the compactor stopped tracking
+  (D94, D103) could commit after its runs were replaced under the same ids and drop newer data.
+  The commit now also requires the SSTs at the sources to be exactly the ones the job merged
+  (`CompactionCommit.inputs`, the prepared input ids). Model: `CompactionCommit.tla`
+  (`verify-compaction-commit`), with `runIdsOnly` (the old check) failing `AckedDataVisible`; its
+  shortest counterexample needs no L0 compaction, only an overlapping merge under the same id.
+- Tests: `compaction-late-commit.test.ts` (both cases; the old check fails both).
+- `vp run verify` exit 0 (113 runs, 441 s). `vp run ready`: as for D139, everything but
+  `lsm-cloudflare`'s workerd suite, blocked by the same held port 8796.

@@ -8,7 +8,7 @@ each says where to copy it).
 
 | Class                                                 | Finding                                                                                                                                                                                                                  | Evidence                                                |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| defect: lost data                                     | A compaction job declared finished (D94, D103) can still commit later, after the scheduler has reused its sorted-run ids: `commitCompaction` checks run ids, not the input SSTs, so the late commit replaces newer runs. | `compaction-compaction-late-commit.test.ts.txt`         |
+| defect: lost data (**fixed, D140**)                   | A compaction job declared finished (D94, D103) can still commit later, after the scheduler has reused its sorted-run ids: `commitCompaction` checks run ids, not the input SSTs, so the late commit replaces newer runs. | `compaction-compaction-late-commit.test.ts.txt`         |
 | defect: unbounded work                                | A scan page's "examined at least one key" flag is per `DbReader.scan` call, and D93 makes one call per segment, so a limit-1 page over keys with more than 1,000 unflushed versions never ends on its budget (D125).     | `api-xreview-scan-budget-segments.test.ts.txt`          |
 | defect: wrong answer                                  | A routed scan returns duplicate rows when a split lands between writer pages: the routing-error retry rescans the range from its start (D93 with D59).                                                                   | `api-xreview-routed-scan-split.test.ts.txt`             |
 | defect: unavailability, leaked hold (**fixed, D138**) | A split resumed (D101) after its halves released their holds (D77) never completes: the seal takes new holds, the fork of an existing half fails, and one hold is left on the source.                                    | `writer-split-resume-after-release.test-snippet.ts.txt` |
@@ -25,3 +25,8 @@ their status logs are the record.
 **Fixed since:** the split resumed after its halves released their holds (D138): a seal gives its successors their holds once (`successorsHeld`), and the split finds a half with no hold that exists done. Tests:
 `database-lifecycle.test.ts` ("a seal repeated after its successors released their holds") and
 `shard-split-faults.test.ts` ("a split resumed after its halves released their holds").
+
+**Fixed since (D140):** a compaction declared finished that commits late. `commitCompaction` now
+requires the SSTs at the job's sources to be exactly the ones it merged (`CompactionCommit.inputs`,
+the prepared input ids), not just the same run ids. Tests: `compaction-late-commit.test.ts` (the
+review's case, and `CompactionCommit.tla`'s shorter one: an overlapping merge under the same id).

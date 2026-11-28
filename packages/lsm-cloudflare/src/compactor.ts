@@ -524,7 +524,8 @@ export const makeCompactor = Effect.gen(function* () {
         // Unreadable: kept, unless no read has said it may still commit for `compactionLeaseMs`
         // (a purged or unknown Workflow instance reads as unreachable for good). Then it is
         // finished with no outcome: its lease and sources are freed, and if it does commit later,
-        // `commitCompaction`'s exact-inputs check refuses it once another job took them (D94).
+        // `commitCompaction`'s exact-inputs check refuses it once another job took them (D94),
+        // by the SSTs it merged, whatever ids the runs have since (D140).
         const lastSeen = Option.getOrElse(job.lastProgressAt, () => job.startedAt);
         if (Option.isNone(read) && readAt - lastSeen < settings.compactionLeaseMs) {
           running.push(job);

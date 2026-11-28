@@ -166,7 +166,7 @@ export const MODEL_COVERED_FUNCTIONS: ReadonlyArray<ModelCoveredFunction> = [
   {
     file: core("manifest.ts"),
     name: "commitCompaction",
-    models: ["manifest-cas-fencing", "gc-safety", "compactor-object"],
+    models: ["manifest-cas-fencing", "gc-safety", "compactor-object", "compaction-commit"],
   },
   { file: core("manifest.ts"), name: "fenceWriter", models: ["manifest-cas-fencing"] },
   { file: core("manifest.ts"), name: "fenceCompactor", models: ["manifest-cas-fencing"] },

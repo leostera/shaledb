@@ -320,6 +320,26 @@ export const FORMAL_CHECKS: ReadonlyArray<FormalCheck> = [
     ],
   },
   {
+    // D140: a late compaction commit never replaces runs that hold newer data.
+    name: "compaction-commit",
+    spec: "CompactionCommit.tla",
+    runs: [
+      { config: "CompactionCommit.cfg", broken: "none", expect: "pass", timeLimitSeconds: 300 },
+      {
+        config: "CompactionCommit.cfg",
+        broken: "runIdsOnly",
+        expect: "AckedDataVisible",
+        timeLimitSeconds: 120,
+      },
+      {
+        config: "CompactionCommitWide.cfg",
+        broken: "none",
+        expect: "pass",
+        timeLimitSeconds: 300,
+      },
+    ],
+  },
+  {
     // D112: a shard split end to end, with crashes, stale routers, and the change feed.
     name: "shard-split",
     spec: "ShardSplit.tla",

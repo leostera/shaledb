@@ -5833,3 +5833,54 @@ first translation after this decision reorders those two lists and nothing else;
 **Tests.** `everystate-result.test.ts` runs the real checker on a small spec: a pass, a violated
 invariant, action property, and temporal property (named, and unnamed under a quantifier), a
 deadlock, an unknown property, and output that is not a result.
+
+## D140. A compaction's commit decides on the SSTs it merged, not on sorted-run ids
+
+**Found by** the 2026-11-27 cross-review (compaction reviewer, finding 1,
+`docs/cross-review-2026-11-27/compaction-report.md`), and reproduced by a new model.
+`commitCompaction`'s exact-inputs check compared the job's sources by L0 SST id and by sorted-run
+**id**. The scheduler hands run ids out again: a merge goes into its group's lowest id and frees
+the ids above it, and an L0 compaction takes the id above every run. D94 (a job no progress read
+saw for `compactionLeaseMs` is finished) and D103 (a missing Workflow instance is finished at once)
+both let a job's Workflow keep running after the compactor stopped tracking it, and both relied on
+this check to refuse its commit. So did a commit step that Workflows retried after 16 later
+commits pushed its id out of `recentCompactionJobIds`. Once other jobs had replaced the job's runs
+under the same ids, its late commit passed and replaced runs that held newer data: acknowledged,
+flushed rows were lost for every reader, and GC then deleted their SSTs.
+
+`ManifestCasFencing.tla` could not see it: it models one sorted run as a set of SSTs and compares
+the set, which is what the commit should have done. `CompactorObject.tla` counts L0 SSTs (finding
+5). The new `CompactionCommit.tla` models run ids as the scheduler assigns them and jobs the
+compactor stops seeing. Its shortest counterexample is shorter than the review's: a job merging
+runs 1 and 0 leaves the record; runs 2 and 1 merge into run 1; the late job finds runs 0 and 1 and
+replaces them, losing what run 2 held. No id needs to come back through an L0 compaction.
+
+**Decision.** The commit decides on names that are never reused. `CompactionCommit` gains
+`inputs`, the SST ids `CompactionExecutor.prepare` resolved at the job's sources (D86's
+`inputIds`, flattened). `commitCompaction` keeps the source-id check and also requires the SSTs
+now at the sources (the L0 SSTs, and every SST of each source run) to be exactly `inputs`, as sets
+(a fork may hold views of one SST); otherwise `CompactionInputsChangedError`, and the scheduler
+plans again. A retried commit of an applied job is still recognized first, by its recorded id or
+its outputs in place (D103). `compactionInputs(manifest, job)` (lsm-core) computes the same set for
+a job planned on a manifest. This is the rule do-kit's tables follow for row versions ("a key never
+has the same version twice"): a conditional write must name a value that cannot come back.
+
+A Workflow instance started before this change already has `inputIds` in its prepared step result
+(D86), so its commit passes them; no stored format changes.
+
+**Tests.** `compaction-late-commit.test.ts`: the review's case (runs 1..4 merged, the merge
+replanned, three L0 compactions reusing ids 2..4, the late commit refused) and the model's
+(an overlapping merge under the same id; the same commit accepted on time). Mutation: the commit
+without the identity check fails both. The other commit tests pass the inputs their jobs read.
+
+**Model.** `CompactionCommit.tla` (`verify-compaction-commit`): flushes, the scheduler's two
+rules with its id assignment, jobs that plan, prepare, write, and commit, and `StopSeeing` (D94,
+D103). Invariants `AckedDataVisible`, `EachWriteOnce`, `RunIdsUnique`. Broken variant
+`runIdsOnly` (the check before this decision) fails `AckedDataVisible`. Checked with everystate
+(D139).
+
+**Not changed.** Run ids are still reused. Ids that never come back (a counter in the manifest)
+would make the old check sound too, but it changes the manifest and the scheduler, and the commit
+would still be deciding on positions rather than contents. The cross-review's finding 2 (a job
+that reads `Running` forever pins D96's collection cap) is still open; with this check, finishing
+such a job by age is now safe, because its late commit is refused.

@@ -208,6 +208,7 @@ const apply = (world: World, step: Step) => {
           destination: SortedRunId.make(destination),
           isBottom: runs.length === manifest.sortedRuns.length,
         },
+        inputs: [...l0, ...runs.flatMap((run) => run.ssts)].map((sst) => sst.id),
         outputs,
         // Each compaction is its own job: a repeated job id is a retried commit (D103).
         jobId: `job-${newSstId(world)}`,

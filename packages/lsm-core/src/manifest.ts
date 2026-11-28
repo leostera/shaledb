@@ -676,18 +676,52 @@ export interface CompactionCommit {
   /** The job's id (its Workflow instance id), recorded so a retried commit finds itself (D103). */
   readonly jobId: string;
   readonly job: CompactionJob;
+  /**
+   * The SSTs the job merged: the ids `CompactionExecutor.prepare` resolved at the job's sources
+   * (D86). The commit replaces the sources only while they hold exactly these SSTs (D140).
+   */
+  readonly inputs: ReadonlyArray<SstId>;
   /** Output SSTs in key order; may be empty when every row was dropped. */
   readonly outputs: ReadonlyArray<SstHandle>;
 }
 
 /**
+ * The SSTs at a job's sources in `manifest`: its L0 SSTs, then each source run's SSTs. What
+ * `CompactionExecutor.prepare` resolves, and what the job's commit must still find there (D140).
+ */
+export const compactionInputs = (manifest: Manifest, job: CompactionJob): ReadonlyArray<SstId> =>
+  job.sources.flatMap((source) =>
+    source._tag === "L0"
+      ? manifest.l0.filter((sst) => sst.id === source.sstId).map((sst) => sst.id)
+      : manifest.sortedRuns
+          .filter((run) => run.id === source.id)
+          .flatMap((run) => run.ssts.map((sst) => sst.id)),
+  );
+
+/** The handles name exactly the SSTs `ids` names (as sets: a fork may hold views of one SST). */
+const namesExactly = (handles: ReadonlyArray<SstHandle>, ids: ReadonlyArray<SstId>): boolean => {
+  const expected = new Set(ids);
+  const held = new Set(handles.map((handle) => handle.id));
+  return held.size === expected.size && [...held].every((id) => expected.has(id));
+};
+
+/**
  * Commits a compaction: replaces exactly its input L0 SSTs and sorted runs with the destination
  * sorted run.
  *
+ * **Details**
+ *
+ * The sources must hold exactly the SSTs the job merged (`inputs`), not just carry the same ids.
+ * An SST id names one immutable object and is never reused; a sorted-run id is a position the
+ * scheduler hands out again (a merge frees the ids above its destination, and later compactions
+ * take them). A job the compactor stopped tracking while its Workflow still ran (D94, D103) can
+ * commit after other jobs replaced its runs under the same ids; checking ids alone let it replace
+ * runs holding newer data (D140, `CompactionCommit.tla`).
+ *
  * @returns The new manifest; the same manifest when the commit already happened; or
  *   `CompactorFencedError` / `CompactionInputsChangedError` / `SstBelowGcBoundaryError` when the
- *   compactor was fenced, an input is no longer in the manifest, or an output predates GC's
- *   boundary. The edit never merges into changed inputs.
+ *   compactor was fenced, the sources no longer hold exactly the SSTs the job merged, or an output
+ *   predates GC's boundary. The edit never merges into changed inputs.
  */
 export const commitCompaction = (
   manifest: Manifest,
@@ -725,13 +759,17 @@ export const commitCompaction = (
       }),
     );
   }
-  const presentL0 = manifest.l0.filter((sst) => l0Inputs.has(sst.id)).length;
-  const presentRuns = manifest.sortedRuns.filter((run) => runInputs.has(run.id)).length;
-  if (presentL0 !== l0Inputs.size || presentRuns !== runInputs.size) {
+  const presentL0 = manifest.l0.filter((sst) => l0Inputs.has(sst.id));
+  const presentRuns = manifest.sortedRuns.filter((run) => runInputs.has(run.id));
+  if (
+    presentL0.length !== l0Inputs.size ||
+    presentRuns.length !== runInputs.size ||
+    !namesExactly([...presentL0, ...presentRuns.flatMap((run) => run.ssts)], commit.inputs)
+  ) {
     return Result.fail(
       new CompactionInputsChangedError({
         databaseId: manifest.databaseId,
-        message: `A compaction of database ${manifest.databaseId} cannot commit because its inputs are no longer in the manifest. Its output is discarded; the scheduler plans again from the current manifest.`,
+        message: `A compaction of database ${manifest.databaseId} cannot commit because its sources no longer hold the SSTs it merged. Its output is discarded; the scheduler plans again from the current manifest.`,
       }),
     );
   }

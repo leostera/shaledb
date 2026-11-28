@@ -310,6 +310,7 @@ describe("manifest edits", () => {
       compactorEpoch: manifest.compactorEpoch,
       jobId: "job-1",
       job,
+      inputs: [ulid(1), ulid(2), ulid(3)],
       outputs: [handle(10, 1, 4)],
     };
     const compacted = Result.getOrThrow(commitCompaction(manifest, commit));
@@ -339,7 +340,13 @@ describe("manifest edits", () => {
       isBottom: true,
     };
     // Every row was dropped: the commit removes the inputs and adds nothing.
-    const commit = { compactorEpoch: manifest.compactorEpoch, jobId: "dropped", job, outputs: [] };
+    const commit = {
+      compactorEpoch: manifest.compactorEpoch,
+      jobId: "dropped",
+      job,
+      inputs: [ulid(1), ulid(2)],
+      outputs: [],
+    };
     const compacted = Result.getOrThrow(commitCompaction(manifest, commit));
     expect(compacted.l0.map((sst) => sst.id)).toEqual([ulid(3)]);
     // A flush in between keeps the record; the retry then changes nothing.
@@ -357,6 +364,7 @@ describe("manifest edits", () => {
         ...commit,
         jobId: "next",
         job: { ...job, sources: [{ _tag: "L0", sstId: ulid(3) }] },
+        inputs: [ulid(3)],
       }),
     );
     expect(next.recentCompactionJobIds).toHaveLength(16);
@@ -410,6 +418,7 @@ describe("manifest edits", () => {
         compactorEpoch: flushed.compactorEpoch,
         jobId: "job-1",
         job,
+        inputs: [at(5_000, 2).id],
         outputs: [output],
       });
     const staleOutput = compaction(at(1_000, 3));
@@ -800,6 +809,7 @@ describe("manifest edits at their edges (mutation sweep, D117)", () => {
         destination: SortedRunId.make(0),
         isBottom: true,
       },
+      inputs: [ulid(1), ulid(2)],
       outputs: [handle(11, 1, 3)],
     };
     // No job ids recorded, as before D103: the outputs in place and the inputs gone say it applied.
