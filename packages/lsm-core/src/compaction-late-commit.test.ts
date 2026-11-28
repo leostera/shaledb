@@ -89,7 +89,7 @@ describe("a compaction its compactor stopped tracking that commits late (D94, D1
       const job = only(manifest);
       manifest = Result.getOrThrow(commit(manifest, manifest, `l0-${round}`, job, 400 + round));
     }
-    expect([...runIds(manifest)].sort()).toEqual([1, 2, 3, 4]);
+    expect([...runIds(manifest)].sort((a, b) => a - b)).toEqual([1, 2, 3, 4]);
     expect([101, 102, 103, 104].some((n) => sstIds(manifest).has(ulid(n)))).toBe(false);
     // Accepting the late commit would replace runs 1..4, and with them every row the three L0
     // compactions and the replanned merge wrote.
