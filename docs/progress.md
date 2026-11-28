@@ -981,8 +981,8 @@ per Stack (Dillon's choice, D49); the §12 write, flush, and split measurements 
   say how to run deeper searches, translate PlusCal, and read traces with everystate.
 - `node tools/formal-verification/src/verify.ts` exit 0 (110 runs, everystate). `vp run ready`:
   `vp check` and every workspace's tests pass except `lsm-cloudflare`'s workerd suite, which could
-  not bind its fixed port 8796 (another local dev server held it); it is rerun before this lands
-  on `main`.
+  not bind its fixed port 8796 (another local dev server held it); run on a free port (8896,
+  not committed) at `abaa915`, it passes 7/7.
 
 ## 2026-11-28: a late compaction commit is refused by the SSTs it merged (D140)
 
@@ -994,5 +994,5 @@ per Stack (Dillon's choice, D49); the §12 write, flush, and split measurements 
   (`verify-compaction-commit`), with `runIdsOnly` (the old check) failing `AckedDataVisible`; its
   shortest counterexample needs no L0 compaction, only an overlapping merge under the same id.
 - Tests: `compaction-late-commit.test.ts` (both cases; the old check fails both).
-- `vp run verify` exit 0 (113 runs, 441 s). `vp run ready`: as for D139, everything but
-  `lsm-cloudflare`'s workerd suite, blocked by the same held port 8796.
+- `vp run verify` exit 0 (113 runs, 441 s). `vp run ready`: as for D139, everything passes; the
+  workerd suite on the free port.
